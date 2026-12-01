@@ -1,0 +1,127 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { fmtDateCN, readingTime, url } from '../../lib/url';
+
+type Post = CollectionEntry<'blog'>;
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  );
+  const sorted = posts.sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+  );
+
+  return sorted.map((post, i) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      newer: i > 0 ? sorted[i - 1] : null,
+      older: i < sorted.length - 1 ? sorted[i + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  post: Post;
+  newer: Post | null;
+  older: Post | null;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const minutes = readingTime(post.body ?? '');
+const hasNav = Boolean(newer || older);
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogType="article"
+  pubDate={post.data.pubDate}
+>
+  <div class="wrap">
+    <article class="post">
+      <header class="post-header">
+        <a class="post-header__back" href={url('/blog/')}>← 全部文章</a>
+        <h1 class="post-header__title">{post.data.title}</h1>
+        <p class="post-header__desc">{post.data.description}</p>
+        <div class="post-header__meta">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {fmtDateCN(post.data.pubDate)}
+          </time>
+          <span class="sep">/</span>
+          <span>{minutes} 分钟阅读</span>
+          {
+            post.data.tags.length > 0 && (
+              <>
+                <span class="sep">/</span>
+                <span>{post.data.tags.join(' · ')}</span>
+              </>
+            )
+          }
+        </div>
+      </header>
+
+      <div class="post-layout">
+        <div class="prose">
+          <Content />
+
+          <footer class="post-footer">
+            {
+              post.data.tags.length > 0 && (
+                <ul class="tags post-footer__tags">
+                  {post.data.tags.map((t) => (
+                    <li>
+                      <a class="tag" href={url(`/tags/${encodeURIComponent(t)}/`)}>
+                        {t}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+
+            {
+              hasNav && (
+                <nav class={`post-nav${newer && older ? ' post-nav--both' : ''}`} aria-label="文章导航">
+                  {older && (
+                    <a class="post-nav__item" href={url(`/blog/${older.id}/`)}>
+                      <span class="post-nav__label">← 更早</span>
+                      <span class="post-nav__title">{older.data.title}</span>
+                    </a>
+                  )}
+                  {newer && (
+                    <a class="post-nav__item post-nav__item--next" href={url(`/blog/${newer.id}/`)}>
+                      <span class="post-nav__label">更新 →</span>
+                      <span class="post-nav__title">{newer.data.title}</span>
+                    </a>
+                  )}
+                </nav>
+              )
+            }
+          </footer>
+        </div>
+
+        {
+          toc.length > 1 && (
+            <aside class="toc" aria-label="本文目录">
+              <p class="toc__label">本文目录</p>
+              <ul>
+                {toc.map((h) => (
+                  <li class={`depth-${h.depth}`}>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )
+        }
+      </div>
+    </article>
+  </div>
+</BaseLayout>

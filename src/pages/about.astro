@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../consts';
+import { url } from '../lib/url';
+---
+
+<BaseLayout title="关于" description={`关于 ${SITE.author}`}>
+  <div class="wrap wrap--prose">
+    <header class="page-head">
+      <h1 class="page-head__title">关于</h1>
+      <p class="page-head__desc">写给自己看，也顺便可能对别人有用。</p>
+    </header>
+
+    <div class="prose">
+      <p>
+        我是 {SITE.author}，做嵌入式软件。日常工作围绕 TI C2000 系列 MCU
+        展开——通信、采样、控制算法，以及把这些东西调通的那个漫长过程。
+      </p>
+
+      <p>
+        所在团队做电池测试设备，功率拓扑以 Buck 为主，负载是电池。核心控制是
+        <strong>电压外环 / 电流内环</strong>的双环结构，按 CC / CV
+        两种模式工作。设备用同步双向 Buck，充电和放电共用一个桥臂，放电时实际上跑在
+        Boost 模式上。
+      </p>
+
+      <h2>这个站点写什么</h2>
+
+      <ul>
+        <li>控制环路的实操细节：离散化、抗积分饱和、模式切换时的无扰过渡</li>
+        <li>C2000 外设的坑：ePWM 死区与同步、ADC 触发时序、CLA 与主核的数据交接</li>
+        <li>功率级的工程问题：采样噪声、死区补偿、轻载时的波形异常</li>
+        <li>偶尔写点工具链和调试方法</li>
+      </ul>
+
+      <h2>为什么写</h2>
+
+      <p>
+        调试时想明白的东西，过三个月就会忘掉一大半。写下来是为了留个索引，也逼迫自己把
+        「大概是这样」变成「确实是这样」。如果有读者发现哪里的表述不严谨，欢迎提
+        issue 纠正——技术上的错误比写得难看严重得多。
+      </p>
+
+      <h2>关于本站</h2>
+
+      <p>
+        用 <a href="https://astro.build" rel="noopener">Astro</a> 构建，纯静态输出，
+        托管在 <a href="https://pages.github.com" rel="noopener">GitHub Pages</a>。
+        没有评论系统、没有统计脚本、没有弹窗。想看更新可以订阅
+        <a href={url('/rss.xml')}>RSS</a>。
+      </p>
+
+      <h2>联系</h2>
+
+      <p>
+        代码在 <a href="https://github.com/Sheyu2000" rel="noopener">GitHub</a>，
+        有问题提 issue 最快。
+      </p>
+    </div>
+  </div>
+</BaseLayout>

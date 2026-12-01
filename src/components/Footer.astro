@@ -1,0 +1,16 @@
+---
+import { SITE } from '../consts';
+import { url } from '../lib/url';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap site-footer__inner">
+    <span>© {year} {SITE.author} · 用 Astro 构建 · 托管于 GitHub Pages</span>
+    <span class="site-footer__links">
+      {SITE.social.map((s) => <a href={s.href} rel="noopener me">{s.label}</a>)}
+      <a href={url('/rss.xml')}>RSS</a>
+    </span>
+  </div>
+</footer>

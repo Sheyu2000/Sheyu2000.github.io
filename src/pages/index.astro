@@ -1,0 +1,42 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { SITE } from '../consts';
+import { url } from '../lib/url';
+
+const all = await getCollection('blog', ({ data }) =>
+  import.meta.env.PROD ? !data.draft : true,
+);
+
+const posts = all.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const recent = posts.slice(0, 6);
+
+const tagSet = new Set(posts.flatMap((p) => p.data.tags));
+const firstYear = posts.length
+  ? Math.min(...posts.map((p) => p.data.pubDate.getFullYear()))
+  : new Date().getFullYear();
+---
+
+<BaseLayout>
+  <div class="wrap wrap--list">
+    <section class="hero">
+      <p class="hero__eyebrow">Engineering Notes</p>
+      <h1 class="hero__title">{SITE.title}</h1>
+      <p class="hero__desc">{SITE.description}。这里记录做过的项目、踩过的坑，以及想明白的那些细节。</p>
+      <div class="hero__stats">
+        <span><b>{posts.length}</b> 篇文章</span>
+        <span><b>{tagSet.size}</b> 个标签</span>
+        <span>始于 <b>{firstYear}</b></span>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2 class="section-title">最近更新</h2>
+        <a class="section-more" href={url('/blog/')}>全部文章 →</a>
+      </div>
+      <PostList posts={recent} />
+    </section>
+  </div>
+</BaseLayout>

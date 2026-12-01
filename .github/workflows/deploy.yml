@@ -1,0 +1,48 @@
+name: Deploy to GitHub Pages
+
+on:
+  # 推送到 main 分支就自动发布
+  push:
+    branches: [main]
+  # 也允许在 Actions 页面手动触发
+  workflow_dispatch:
+
+# 允许 GITHUB_TOKEN 上传构建产物到 Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只跑一个部署，新的推送会取消还在排队的旧任务
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build with Astro
+        uses: withastro/action@v3
+        with:
+          node-version: 22
+          package-manager: npm
+        # 如果构建时需要自定义环境变量，在这里加 env:
+        # env:
+        #   PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

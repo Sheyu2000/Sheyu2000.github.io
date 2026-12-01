@@ -1,0 +1,43 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+
+const all = await getCollection('blog', ({ data }) =>
+  import.meta.env.PROD ? !data.draft : true,
+);
+
+const posts = all.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+// 按年份分组
+const byYear = new Map<number, typeof posts>();
+for (const post of posts) {
+  const y = post.data.pubDate.getFullYear();
+  if (!byYear.has(y)) byYear.set(y, []);
+  byYear.get(y)!.push(post);
+}
+const years = [...byYear.keys()].sort((a, b) => b - a);
+---
+
+<BaseLayout title="全部文章" description="按时间倒序排列的所有文章">
+  <div class="wrap wrap--list">
+    <header class="page-head">
+      <h1 class="page-head__title">全部文章</h1>
+      <p class="page-head__desc">按时间倒序排列，共 {posts.length} 篇。</p>
+    </header>
+
+    {
+      years.map((year) => (
+        <section>
+          <div class="section-head" style="margin-top: 2.25rem;">
+            <h2 class="section-title">{year}</h2>
+            <span class="section-more" style="border:0; color: var(--fg-faint);">
+              {byYear.get(year)!.length} 篇
+            </span>
+          </div>
+          <PostList posts={byYear.get(year)!} />
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>

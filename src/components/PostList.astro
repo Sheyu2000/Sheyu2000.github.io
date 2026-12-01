@@ -1,0 +1,39 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { fmtDate, readingTime, url } from '../lib/url';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+{
+  posts.length === 0 ? (
+    <p class="empty">还没有文章。在 src/content/blog/ 下新建一个 .md 文件就会出现在这里。</p>
+  ) : (
+    <ul class="post-list">
+      {posts.map((post) => (
+        <li class="post-item">
+          <a class="post-item__link" href={url(`/blog/${post.id}/`)}>
+            <time class="post-item__date" datetime={fmtDate(post.data.pubDate)}>
+              {fmtDate(post.data.pubDate)}
+            </time>
+            <span class="post-item__title">{post.data.title}</span>
+            <span class="post-item__desc">{post.data.description}</span>
+            <span class="post-item__meta">
+              <span>{readingTime(post.body ?? '')} 分钟阅读</span>
+              {post.data.tags.length > 0 && (
+                <>
+                  <span class="sep">/</span>
+                  <span>{post.data.tags.join(' · ')}</span>
+                </>
+              )}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/url';
+---
+
+<BaseLayout title="页面不存在" description="这个地址没有对应的内容">
+  <div class="wrap wrap--prose">
+    <div class="post-header" style="border-bottom:0; padding-bottom:0;">
+      <p class="post-header__back">错误 404</p>
+      <h1 class="post-header__title">这里什么都没有</h1>
+      <p class="post-header__desc">
+        页面可能被改名、挪走，或者一开始就不存在。试试从这里重新出发：
+      </p>
+      <div class="post-header__meta">
+        <a href={url('/')} style="color: var(--accent);">首页</a>
+        <span class="sep">/</span>
+        <a href={url('/blog/')} style="color: var(--accent);">全部文章</a>
+        <span class="sep">/</span>
+        <a href={url('/tags/')} style="color: var(--accent);">标签</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
