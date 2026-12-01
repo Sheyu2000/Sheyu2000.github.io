@@ -22,16 +22,19 @@ const firstYear = posts.length
 <BaseLayout>
   <div class="wrap wrap--list">
     <section class="hero">
-      <p class="hero__eyebrow">Engineering Notes</p>
-      <h1 class="hero__title">{SITE.title}</h1>
-      <p class="hero__desc">
-        {SITE.description}。这里记录做过的项目、踩过的坑，以及想明白的那些细节。
-      </p>
-      <div class="hero__stats">
-        <span><b>{posts.length}</b> 篇文章</span>
-        <span><b>{tagSet.size}</b> 个标签</span>
-        <span>始于 <b>{firstYear}</b></span>
+      <div class="hero__main">
+        <p class="hero__eyebrow">Engineering Notes</p>
+        <h1 class="hero__title">{SITE.title}</h1>
+        <p class="hero__desc">
+          {SITE.description}。这里记录做过的项目、踩过的坑，以及想明白的那些细节。
+        </p>
       </div>
+
+      <dl class="hero__meta">
+        <div><dt>文章</dt><dd>{posts.length}</dd></div>
+        <div><dt>标签</dt><dd>{tagSet.size}</dd></div>
+        <div><dt>始于</dt><dd>{firstYear}</dd></div>
+      </dl>
     </section>
 
     {
@@ -60,22 +63,21 @@ const firstYear = posts.length
     <section>
       <div class="section-head">
         <h2 class="section-title">最近更新</h2>
-        <a class="section-more" href={url('/blog/')}>全部文章 →</a>
+        <span class="section-rule" aria-hidden="true"></span>
+        <a class="section-more" href={url('/blog/')}>全部文章</a>
       </div>
       <PostList posts={recent} />
     </section>
 
-    <div class="quick-grid">
-      <a class="quick" href={url('/plan/')}>
-        <span class="quick__label">Study Plan</span>
-        <span class="quick__title">学习计划</span>
-        <span class="quick__desc">AC/DC 电源模块、ESP32 小玩具、嵌入式 Linux，三条线逐项打勾。</span>
-      </a>
-      <a class="quick" href={url('/tools/')}>
-        <span class="quick__label">Tools</span>
-        <span class="quick__title">小工具</span>
-        <span class="quick__desc">倒计时、ePWM 时基与死区计算、ADC 码值换算。</span>
-      </a>
-    </div>
+    <a class="callout" href={url('/plan/')}>
+      <span class="callout__body">
+        <span class="callout__label">Study Plan</span>
+        <span class="callout__title">学习计划</span>
+        <span class="callout__desc">
+          AC/DC 电源模块、ESP32 桌面小玩具、嵌入式 Linux —— 三条线拆成 30 个步骤，逐项打勾。
+        </span>
+      </span>
+      <span class="callout__arrow" aria-hidden="true">→</span>
+    </a>
   </div>
 </BaseLayout>

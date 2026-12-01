@@ -29,11 +29,10 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
     {
       years.map((year) => (
         <section>
-          <div class="section-head" style="margin-top: 2.25rem;">
-            <h2 class="section-title">{year}</h2>
-            <span class="section-more" style="border:0; color: var(--fg-faint);">
-              {byYear.get(year)!.length} 篇
-            </span>
+          <div class="section-head" style="margin-top: 1.75rem;">
+            <h2 class="section-title section-title--year">{year}</h2>
+            <span class="section-rule" aria-hidden="true"></span>
+            <span class="section-count">{byYear.get(year)!.length} 篇</span>
           </div>
           <PostList posts={byYear.get(year)!} />
         </section>

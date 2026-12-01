@@ -78,6 +78,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).hr
             btn.setAttribute('aria-label', next === 'dark' ? '切换到亮色主题' : '切换到暗色主题');
           });
         });
+
+        // 滚动后页头浮起
+        var header = document.querySelector('.site-header');
+        if (header) {
+          var onScroll = function () {
+            header.classList.toggle('is-scrolled', window.scrollY > 6);
+          };
+          window.addEventListener('scroll', onScroll, { passive: true });
+          onScroll();
+        }
       })();
     </script>
   </body>

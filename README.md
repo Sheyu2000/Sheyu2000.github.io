@@ -158,7 +158,6 @@ git push -u origin main
 │   │   ├── blog/index.astro  文章归档（按年份分组）
 │   │   ├── blog/[...slug]    文章详情（阅读进度条 + 侧边目录）
 │   │   ├── plan.astro        学习计划（勾选进度存 localStorage）
-│   │   ├── tools.astro       小工具（倒计时 / ePWM 计算 / ADC 换算）
 │   │   ├── tags/             标签云 + 标签页
 │   │   ├── about.astro       关于页
 │   │   ├── 404.astro         404
