@@ -1287,6 +1287,55 @@ html[data-theme='dark'] .astro-code span {
   height: 4px;
 }
 
+.plan-summary__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.85rem;
+}
+
+.plan-summary__top .plan-summary__text {
+  margin: 0;
+}
+
+.bar--lg {
+  height: 5px;
+}
+
+/* 三个项目的迷你进度 */
+.plan-mini {
+  list-style: none;
+  padding: 0;
+  margin: 0.35rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.plan-mini li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.28rem 0.75rem;
+  align-items: center;
+}
+
+.plan-mini__name {
+  font-size: 0.83rem;
+  color: var(--fg-soft);
+}
+
+.plan-mini__pct {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-mini .bar {
+  grid-column: 1 / -1;
+  height: 2px;
+}
+
 .plan-phase {
   margin-bottom: 2.5rem;
 }
@@ -1327,6 +1376,19 @@ html[data-theme='dark'] .astro-code span {
   line-height: 1.7;
   margin-bottom: 1.1rem;
   max-width: 46rem;
+}
+
+.plan-phase__goal {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--accent);
+  line-height: 1.7;
+  margin: 0.9rem 0 0.45rem;
+  max-width: 46rem;
+}
+
+.plan-phase__goal + .plan-phase__desc {
+  margin-bottom: 1.1rem;
 }
 
 .plan-phase .bar {

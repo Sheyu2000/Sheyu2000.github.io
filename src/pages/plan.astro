@@ -1,195 +1,238 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const phases = [
+const projects = [
   {
-    id: 'p1',
-    title: '基础：时钟、GPIO、中断',
-    desc: '目标是能自己搭一个最小工程：配好时钟、点灯、跑通一个定时中断，并且能说清中断从触发到进 ISR 的每一步。',
+    id: 'acdc',
+    title: 'AC/DC 电源模块',
+    goal: '从零做出一块能带载、效率说得过去的 AC/DC 模块',
+    desc: '这条线把电力电子从图纸推到实物：规格、拓扑、磁件、PCB、环路、测试，每一环都得亲手走一遍。难度最高，收益也最大。',
     items: [
       {
-        id: 'p1-1',
-        text: '时钟树：OSCCLK → PLL → PLLSYSCLK → 各外设分频',
-        note: '先定下 <code>PLLSYSCLK</code>，再反推各外设分频。注意 ePWM 有独立的 <code>EPWMCLKDIV</code>，改它会连带改变 PWM 频率和死区分辨率，不要和系统分频混为一谈。',
+        id: 'acdc-1',
+        text: '定规格：输入范围、输出功率、目标效率',
+        note: '先把 85~265 Vac、输出多少 V / 多少 A、效率目标写死。规格不定，后面每一次选型都是拍脑袋。',
       },
       {
-        id: 'p1-2',
-        text: 'GPIO 复用：GPxMUX 与 GPxGMUX 两级配置',
-        note: 'F2837x / F28004x 是两级复用，只配 <code>MUX</code> 不配 <code>GMUX</code> 的话引脚毫无输出，而且不报错。',
+        id: 'acdc-2',
+        text: '选拓扑：单级还是 PFC + DC/DC 两级',
+        note: '几百瓦以上基本是 Boost PFC + LLC 或移相全桥；小功率用反激单级就够。先算清母线电压范围和占空比再定。',
       },
       {
-        id: 'p1-3',
-        text: 'PIE 中断向量表与 PIEACK 应答',
-        note: 'ISR 里必须手动清 <code>PIEACK</code>，否则同组后续中断永远进不来 —— 典型的「中断只进一次」就是这个原因。',
+        id: 'acdc-3',
+        text: '画系统框图，标出各级电压电流应力',
+        note: '应力决定器件封装和散热方式。这一步偷懒，后面选管子会反复推翻。',
       },
       {
-        id: 'p1-4',
-        text: '中断优先级与嵌套中断',
-        note: '默认不嵌套。要做嵌套得在 ISR 里重新开 <code>EINT</code>，并靠 <code>IER</code> 的优先级位控制谁能打断谁。嵌套深度失控是最难查的一类时序问题。',
+        id: 'acdc-4',
+        text: 'PFC 电感与母线电容设计',
+        note: '电感按最大纹波电流和饱和裕量选磁芯；母线电容要算保持时间<em>和</em>纹波电流，只看容值会踩坑。',
       },
       {
-        id: 'p1-5',
-        text: '定时器选型：CPUTimer 还是 ePWM 时基',
-        note: '周期性慢任务（1 ms~10 ms）用 CPUTimer 足够；需要与 PWM 严格对齐的任务（采样、环路计算）必须由 ePWM 的 CTR 事件触发，两者不可互换。',
+        id: 'acdc-5',
+        text: '主变压器 / 谐振电感绕制与损耗估算',
+        note: '磁芯损耗和铜损分开算。绕法（三明治绕法）对漏感和共模噪声影响很大，值得多绕几个对比。',
+      },
+      {
+        id: 'acdc-6',
+        text: '原理图与 PCB：爬电距离、隔离、Y 电容位置',
+        note: '初次级之间的爬电距离和电气间隙按 IEC 62368 查表，不要凭感觉留 2 mm。Y 电容的位置直接决定共模噪声回路。',
+      },
+      {
+        id: 'acdc-7',
+        text: '分级上电：空载 → 轻载 → 满载',
+        note: '用隔离变压器加调压器，串灯泡限流。第一次上电永远不要直接怼 220 V —— 这个习惯能救回好几块板子。',
+      },
+      {
+        id: 'acdc-8',
+        text: '调环路：PFC 电流环、DC/DC 电压环',
+        note: '先开环看波形，再闭环。PFC 看输入电流跟正弦的贴合度，DC/DC 看负载阶跃的超调和恢复时间。',
+      },
+      {
+        id: 'acdc-9',
+        text: '测效率曲线、纹波、温升',
+        note: '效率从 20% 扫到 100% 负载，别只测满载。轻载效率往往才是最难看的那个点。',
+      },
+      {
+        id: 'acdc-10',
+        text: '逐个验证保护：OVP / OCP / OTP / 短路',
+        note: '短路保护最容易漏测，也最容易在真实故障时失效。每一项都要主动制造故障去触发一次。',
+      },
+      {
+        id: 'acdc-11',
+        text: 'EMI 预扫与整改',
+        note: '至少做一次传导预扫，看差模还是共模超标，再决定加 X/Y 电容还是改绕法。整改前先定位，别乱加元件。',
       },
     ],
   },
   {
-    id: 'p2',
-    title: '外设：ePWM、ADC、通信',
-    desc: '目标是让外设协同起来：PWM 出波、ADC 在正确的时刻采样、通信把数据送出去。这一阶段的坑几乎都出在「时序对齐」上。',
+    id: 'esp32',
+    title: 'ESP32 桌面小玩具',
+    goal: '一个摆桌上真的会用、连续跑一周不掉线的小东西',
+    desc: '重点不在功能多，而在稳定。做完能一直用下去，比功能炫但三天吃灰有意义得多。',
     items: [
       {
-        id: 'p2-1',
-        text: 'ePWM 三件套：时基 / 比较 / 动作限定',
-        note: '记住信号链顺序 TB → CC → AQ → DB → PC → TZ。AQ 只生成 A 路，B 路交给死区模块从 A 延迟取反得到。',
+        id: 'esp32-1',
+        text: '定选题和形态：做什么、放在哪',
+        note: '桌面时钟、天气站、像素屏是最容易做成的三种。先想清楚「每天会看它一眼」的理由。',
       },
       {
-        id: 'p2-2',
-        text: '死区 RED / FED 与影子装载',
-        note: '死区计数器是影子寄存器，配置完要主动触发装载才生效。RED 和 FED 不该取同一个值：RED 要覆盖对管关断加驱动延迟，FED 可以更小。',
+        id: 'esp32-2',
+        text: '选模组：ESP32 / S3 / C3',
+        note: '要跑 LVGL 或带屏高频刷新，选带 PSRAM 的 S3；只是联网采数据上报，C3 更便宜也够用。',
       },
       {
-        id: 'p2-3',
-        text: 'ADC SOC 触发源与 ACQPS 采样窗',
-        note: '<code>ACQPS</code> 要覆盖信号源阻抗的建立时间。采样窗给太小的症状是读数系统性偏小，而且换通道后偏移量还不一样。',
+        id: 'esp32-3',
+        text: '选屏与外围：SPI 屏、供电、按键',
+        note: 'ST7789 最常见。注意背光电流，USB 供电要留余量，否则亮屏瞬间会掉压复位。',
       },
       {
-        id: 'p2-4',
-        text: '采样点位置对电流环的影响',
-        note: '上管导通中点采到的最接近电感电流平均值；换到别处会引入与占空比相关的偏移，必须在软件里补偿。',
+        id: 'esp32-4',
+        text: '搭开发环境：ESP-IDF 还是 Arduino',
+        note: '想认真做选 IDF，生态和调试更完整；只想快速出效果用 Arduino。两条路后期迁移成本不低，早点定。',
       },
       {
-        id: 'p2-5',
-        text: 'SYNCIN / SYNCOUT 与 TBPHS 移相',
-        note: '多相系统的相位没生效时，两相完全同相、输入电容纹波电流突然变大 —— 单看一相波形根本发现不了，必须同时看两路驱动。',
+        id: 'esp32-5',
+        text: '点亮屏幕，跑通基础绘图',
+        note: '先画色块和文字，再上 LVGL。直接把 LVGL 塞进来，出问题时分不清是驱动还是 UI 的锅。',
       },
       {
-        id: 'p2-6',
-        text: 'SCI / SPI / CAN 的收发模型',
-        note: '先把轮询跑通，再加中断，最后才考虑 DMA。中断里不要做浮点格式化和字符串拼接，那是 CPU 周期的黑洞。',
+        id: 'esp32-6',
+        text: 'Wi-Fi 配网与断线重连',
+        note: '硬编码 SSID 只在你家能用。至少做一次 SmartConfig 或 BLE 配网；重连逻辑要能扛住路由器重启。',
+      },
+      {
+        id: 'esp32-7',
+        text: '拉数据：NTP 对时、HTTP / WebSocket',
+        note: '所有网络请求都要有超时和重试。写联网代码的前提是假设它一定会失败。',
+      },
+      {
+        id: 'esp32-8',
+        text: '外壳与装配',
+        note: '3D 打印或现成盒子都行。预留 USB 口和散热孔；装配顺序决定你先焊什么后焊什么。',
+      },
+      {
+        id: 'esp32-9',
+        text: '长时间稳定性：看门狗、OTA、日志',
+        note: '连续跑一周不重启才算过关。开任务看门狗，留一个 OTA 入口，出问题能远程看日志而不是靠猜。',
       },
     ],
   },
   {
-    id: 'p3',
-    title: '控制：从公式到能跑的代码',
-    desc: '目标是让一个 PI 环路在你的板子上稳定运行，并且知道它为什么稳定、边界在哪里。',
+    id: 'linux',
+    title: '嵌入式 Linux',
+    goal: '从「会用 Linux」走到「能在 Linux 上 bring up 一块板子」',
+    desc: '这条线和 MCU 开发最大的差别是：你不再控制一切。要学会和内核对齐、和驱动框架对齐、和构建系统对齐。',
     items: [
       {
-        id: 'p3-1',
-        text: '采样与控制延迟的量化',
-        note: '从 ADC 采样到占空比更新通常跨 1~1.5 个开关周期。50 kHz 下就是 20~30 μs，在 2 kHz 穿越频率处已经吃掉 20° 以上的相位裕度。',
+        id: 'linux-1',
+        text: 'Linux 基础：命令行、权限、进程、文件系统',
+        note: '不用到运维水平，但 ps、top、dmesg、mount、chmod 要熟。后面所有调试都靠它们。',
       },
       {
-        id: 'p3-2',
-        text: 'PI 的离散化形式与积分系数量纲',
-        note: '位置式和增量式各有适用场景。最容易错的是积分项：<code>Ki</code> 里有没有乘 <code>Ts</code> 直接决定结果差几个数量级。',
+        id: 'linux-2',
+        text: '交叉编译：把 hello world 编到 ARM 上跑起来',
+        note: '先用现成 toolchain 跑通「主机编译、目标机运行」。这一步不通，后面全是空谈。',
       },
       {
-        id: 'p3-3',
-        text: '抗积分饱和：条件积分与反算',
-        note: '输出饱和且误差同号时冻结积分项。先算再限幅、积分照常累加是最常见的错误写法，表现是超调后长时间不回落。',
+        id: 'linux-3',
+        text: '构建系统：Buildroot 或 Yocto 选一个',
+        note: 'Buildroot 上手快，适合学习和小产品；Yocto 生态全但曲线陡。<em>别两个一起学</em>，容易两头空。',
       },
       {
-        id: 'p3-4',
-        text: '双环级联的带宽配比',
-        note: '电流环穿越频率取开关频率的 1/10 ~ 1/6；电压环再低 5 ~ 10 倍。两个环带宽接近时会互相打架，出现低频振荡。',
+        id: 'linux-4',
+        text: 'U-Boot：启动流程与移植',
+        note: '搞清 SPL → U-Boot → 内核这条链，以及 bootargs 和设备树是怎么传进内核的。',
       },
       {
-        id: 'p3-5',
-        text: '模式切换的无扰过渡',
-        note: '切环瞬间把待激活环的积分项反算成「输出等于当前指令」。不做这一步，恒流切恒压一定伴随电流台阶。',
+        id: 'linux-5',
+        text: '内核：配置、裁剪、编译',
+        note: '先 make defconfig 跑通，再 menuconfig 一项项裁。裁剪的目标是启动时间和镜像体积，不是为了省事。',
       },
       {
-        id: 'p3-6',
-        text: '三层保护：占空比钳位、逐周期限流、硬件封波',
-        note: '软件限流不能替代硬件 TZ。软件要等下一个周期，硬件是组合逻辑当拍生效 —— 过流炸管的时间尺度上，两者不是一回事。',
+        id: 'linux-6',
+        text: '设备树：DTS 结构与引脚复用',
+        note: '设备树是嵌入式 Linux 的核心抽象。把一颗 LED 的 GPIO 在 DTS 里写通，比看十篇教程有用。',
       },
       {
-        id: 'p3-7',
-        text: '实测验证：阶跃响应与纹波',
-        note: '阶跃看超调和调节时间，示波器看电流纹波和开关节点振铃。仿真能过、实测振荡，八成是延迟没建模或者采样点位置不对。',
-      },
-    ],
-  },
-  {
-    id: 'p4',
-    title: '系统：Flash、CLA、Boot 与调试',
-    desc: '目标是把实验室能跑的代码，变成现场能跑的固件。这一阶段关注的不再是功能，而是确定性、可靠性和可维护性。',
-    items: [
-      {
-        id: 'p4-1',
-        text: 'Flash 等待周期与 ramfuncs 段',
-        note: '高频 ISR 里的关键函数放到 RAM 执行，消除 wait state 带来的周期抖动。注意 <code>.TI.ramfunc</code> 的拷贝是启动代码自动完成的，别在拷贝之前调用。',
+        id: 'linux-7',
+        text: '根文件系统：BusyBox、init、挂载',
+        note: '最小系统 = 内核 + 一个能跑 init 的根文件系统。先让它能起 shell，再往上加应用。',
       },
       {
-        id: 'p4-2',
-        text: 'CLA 与主核的分工边界',
-        note: 'CLA 适合纯计算的环路；通信、状态机、保护判断留在主核。数据交接的原子性要专门处理，32 位变量也不能想当然认为读写是原子的。',
+        id: 'linux-8',
+        text: '写第一个字符设备驱动',
+        note: '从 file_operations 开始，用 insmod / rmmod 加载卸载。先能打印日志，再谈功能。',
       },
       {
-        id: 'p4-3',
-        text: 'TZ / DCEVT 硬件封波',
-        note: 'TZ 在死区模块之后，触发后当拍把两路拉到安全电平。OST 需要软件清除，CBC 在 CTR=ZERO 自动恢复，选错模式会导致故障后无法恢复或反复重启。',
+        id: 'linux-9',
+        text: 'GPIO / I2C 驱动与设备树匹配',
+        note: '内核已有现成子系统，先学会用 gpiod 和 i2c-dev，再考虑自己写控制器驱动。',
       },
       {
-        id: 'p4-4',
-        text: '看门狗与复位源识别',
-        note: '上电先读复位原因寄存器，区分看门狗、掉电、外部复位。不读的话，现场偶发重启永远查不出原因。',
-      },
-      {
-        id: 'p4-5',
-        text: 'Flash 分区与固件升级',
-        note: '划分 Bootloader 区和 App 区，考虑升级过程中掉电的回滚策略。没有回滚的升级方案在电池测试设备上是不敢用的。',
-      },
-      {
-        id: 'p4-6',
-        text: '调试手段：Graph、Expressions、CLA 计数',
-        note: 'Graph 看实时波形比打印快得多；Expressions 直接改内存变量可以现场试参数；CLA 任务计数器能确认任务真的在跑而不是被跳过。',
+        id: 'linux-10',
+        text: '交叉调试：gdbserver + systemd / init 脚本',
+        note: '板子上跑 gdbserver，主机上用 gdb 连。比 printf 高效太多，早学早省事。',
       },
     ],
   },
 ];
 
-const totalItems = phases.reduce((n, p) => n + p.items.length, 0);
+const totalItems = projects.reduce((n, p) => n + p.items.length, 0);
 ---
 
-<BaseLayout title="学习计划" description="C2000 四个阶段的学习路线与进度追踪">
+<BaseLayout title="学习计划" description="三个项目的学习路线与进度追踪">
   <div class="wrap wrap--list">
     <header class="page-head">
-      <h1 class="page-head__title">C2000 学习计划</h1>
+      <h1 class="page-head__title">学习计划</h1>
       <p class="page-head__desc">
-        四个阶段，{totalItems} 个条目。从时钟中断一路到闭环控制和固件升级，勾选进度保存在本机浏览器。
+        三个并行推进的项目，拆成 {totalItems} 个可勾选的动作。进度保存在本机浏览器，不会被收集。
       </p>
     </header>
 
     <div class="plan-summary">
-      <div>
+      <div class="plan-summary__top">
         <p class="plan-summary__num"><span id="plan-done">0</span><small>/ {totalItems}</small></p>
-        <p class="plan-summary__text">
-          已掌握条目。每一条后面的说明是我自己踩过坑之后补的备注，不是标准答案。
-        </p>
+        <p class="plan-summary__text">已完成条目，三个项目合计</p>
       </div>
-      <div class="bar"><div class="bar__fill" id="plan-bar"></div></div>
+
+      <div class="bar bar--lg"><div class="bar__fill" id="plan-bar"></div></div>
+
+      <ul class="plan-mini">
+        {
+          projects.map((project) => (
+            <li>
+              <span class="plan-mini__name">{project.title}</span>
+              <span class="plan-mini__pct" data-pct-for={project.id}>0%</span>
+              <div class="bar">
+                <div class="bar__fill" data-bar-for={project.id} />
+              </div>
+            </li>
+          ))
+        }
+      </ul>
     </div>
 
     {
-      phases.map((phase, i) => (
-        <section class="plan-phase" data-phase={phase.id}>
+      projects.map((project, i) => (
+        <section class="plan-phase" data-phase={project.id}>
           <div class="plan-phase__head">
-            <span class="plan-phase__index">PHASE {String(i + 1).padStart(2, '0')}</span>
-            <h2 class="plan-phase__title">{phase.title}</h2>
+            <span class="plan-phase__index">PROJECT {String(i + 1).padStart(2, '0')}</span>
+            <h2 class="plan-phase__title">{project.title}</h2>
             <span class="plan-phase__count">
-              <span data-count-for={phase.id}>0</span>/{phase.items.length}
+              <span data-count-for={project.id}>0</span>/{project.items.length}
             </span>
           </div>
+
           <div class="bar">
-            <div class="bar__fill" data-bar-for={phase.id} />
+            <div class="bar__fill" data-bar-for={project.id} />
           </div>
-          <p class="plan-phase__desc">{phase.desc}</p>
+
+          <p class="plan-phase__goal">{project.goal}</p>
+          <p class="plan-phase__desc">{project.desc}</p>
+
           <ul class="plan-list">
-            {phase.items.map((item) => (
+            {project.items.map((item) => (
               <li class="plan-item">
                 <label class="plan-check">
                   <input type="checkbox" data-plan-id={item.id} />
@@ -212,7 +255,7 @@ const totalItems = phases.reduce((n, p) => n + p.items.length, 0);
   </div>
 
   <script>
-    const KEY = 'c2000-plan-v1';
+    const KEY = 'study-plan-v1';
     const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-plan-id]'));
 
     const load = (): Set<string> => {
@@ -229,7 +272,7 @@ const totalItems = phases.reduce((n, p) => n + p.items.length, 0);
       try {
         localStorage.setItem(KEY, JSON.stringify(ids));
       } catch {
-        /* 隐私模式下可能失败，忽略 */
+        /* 隐私模式可能失败，忽略 */
       }
     };
 
@@ -244,18 +287,23 @@ const totalItems = phases.reduce((n, p) => n + p.items.length, 0);
         totalBar.style.width = boxes.length ? `${((doneTotal / boxes.length) * 100).toFixed(1)}%` : '0%';
       }
 
-      for (const phase of Array.from(document.querySelectorAll<HTMLElement>('.plan-phase'))) {
-        const pid = phase.dataset.phase as string;
+      for (const block of Array.from(document.querySelectorAll<HTMLElement>('.plan-phase'))) {
+        const pid = block.dataset.phase as string;
         const items = boxes.filter((b) => (b.dataset.planId as string).startsWith(`${pid}-`));
         const done = items.filter((b) => b.checked).length;
-        const cnt = phase.querySelector<HTMLElement>(`[data-count-for="${pid}"]`);
+        const pct = items.length ? (done / items.length) * 100 : 0;
+
+        const cnt = block.querySelector<HTMLElement>(`[data-count-for="${pid}"]`);
         if (cnt) cnt.textContent = String(done);
-        const bar = phase.querySelector<HTMLElement>(`[data-bar-for="${pid}"]`);
-        if (bar) bar.style.width = items.length ? `${((done / items.length) * 100).toFixed(1)}%` : '0%';
+
+        const bar = block.querySelector<HTMLElement>(`[data-bar-for="${pid}"]`);
+        if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+
+        const pctLabel = document.querySelector<HTMLElement>(`[data-pct-for="${pid}"]`);
+        if (pctLabel) pctLabel.textContent = `${Math.round(pct)}%`;
       }
     };
 
-    // 还原上次状态
     const saved = load();
     for (const box of boxes) {
       if (saved.has(box.dataset.planId as string)) box.checked = true;
@@ -267,7 +315,7 @@ const totalItems = phases.reduce((n, p) => n + p.items.length, 0);
     render();
 
     document.getElementById('plan-reset')?.addEventListener('click', () => {
-      if (!window.confirm('确定清空所有勾选进度？此操作无法撤销。')) return;
+      if (!window.confirm('确定清空所有进度？此操作无法撤销。')) return;
       for (const box of boxes) box.checked = false;
       save();
       render();
