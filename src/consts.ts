@@ -11,6 +11,8 @@ export const SITE = {
   /** 页头导航 */
   nav: [
     { label: '文章', href: '/blog/' },
+    { label: '计划', href: '/plan/' },
+    { label: '工具', href: '/tools/' },
     { label: '标签', href: '/tags/' },
     { label: '关于', href: '/about/' },
   ],

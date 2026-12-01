@@ -154,9 +154,11 @@ git push -u origin main
 │   ├── layouts/BaseLayout    页面骨架、SEO 元信息、主题脚本
 │   ├── components/           页头、页脚、文章列表
 │   ├── pages/
-│   │   ├── index.astro       首页
+│   │   ├── index.astro       首页（置顶文章 + 列表 + 专题入口）
 │   │   ├── blog/index.astro  文章归档（按年份分组）
-│   │   ├── blog/[...slug]    文章详情
+│   │   ├── blog/[...slug]    文章详情（阅读进度条 + 侧边目录）
+│   │   ├── plan.astro        学习计划（勾选进度存 localStorage）
+│   │   ├── tools.astro       小工具（倒计时 / ePWM 计算 / ADC 换算）
 │   │   ├── tags/             标签云 + 标签页
 │   │   ├── about.astro       关于页
 │   │   ├── 404.astro         404

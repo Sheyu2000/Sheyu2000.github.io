@@ -3,14 +3,15 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
 import { SITE } from '../consts';
-import { url } from '../lib/url';
+import { fmtDate, readingTime, url } from '../lib/url';
 
 const all = await getCollection('blog', ({ data }) =>
   import.meta.env.PROD ? !data.draft : true,
 );
 
 const posts = all.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-const recent = posts.slice(0, 6);
+const [featured, ...rest] = posts;
+const recent = rest.slice(0, 5);
 
 const tagSet = new Set(posts.flatMap((p) => p.data.tags));
 const firstYear = posts.length
@@ -23,13 +24,38 @@ const firstYear = posts.length
     <section class="hero">
       <p class="hero__eyebrow">Engineering Notes</p>
       <h1 class="hero__title">{SITE.title}</h1>
-      <p class="hero__desc">{SITE.description}。这里记录做过的项目、踩过的坑，以及想明白的那些细节。</p>
+      <p class="hero__desc">
+        {SITE.description}。这里记录做过的项目、踩过的坑，以及想明白的那些细节。
+      </p>
       <div class="hero__stats">
         <span><b>{posts.length}</b> 篇文章</span>
         <span><b>{tagSet.size}</b> 个标签</span>
         <span>始于 <b>{firstYear}</b></span>
       </div>
     </section>
+
+    {
+      featured && (
+        <a class="featured" href={url(`/blog/${featured.id}/`)}>
+          <span class="featured__label">最新</span>
+          <h2 class="featured__title">{featured.data.title}</h2>
+          <p class="featured__desc">{featured.data.description}</p>
+          <div class="featured__meta">
+            <time datetime={fmtDate(featured.data.pubDate)}>{fmtDate(featured.data.pubDate)}</time>
+            <span class="sep">/</span>
+            <span>{readingTime(featured.body ?? '')} 分钟阅读</span>
+            {
+              featured.data.tags.length > 0 && (
+                <>
+                  <span class="sep">/</span>
+                  <span>{featured.data.tags.join(' · ')}</span>
+                </>
+              )
+            }
+          </div>
+        </a>
+      )
+    }
 
     <section>
       <div class="section-head">
@@ -38,5 +64,18 @@ const firstYear = posts.length
       </div>
       <PostList posts={recent} />
     </section>
+
+    <div class="quick-grid">
+      <a class="quick" href={url('/plan/')}>
+        <span class="quick__label">Study Plan</span>
+        <span class="quick__title">C2000 学习计划</span>
+        <span class="quick__desc">从时钟中断到闭环控制，四个阶段逐项打勾，进度存在本地。</span>
+      </a>
+      <a class="quick" href={url('/tools/')}>
+        <span class="quick__label">Tools</span>
+        <span class="quick__title">小工具</span>
+        <span class="quick__desc">倒计时、ePWM 时基与死区计算、ADC 码值换算。</span>
+      </a>
+    </div>
   </div>
 </BaseLayout>

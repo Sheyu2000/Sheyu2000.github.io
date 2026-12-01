@@ -1,0 +1,276 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const phases = [
+  {
+    id: 'p1',
+    title: '基础：时钟、GPIO、中断',
+    desc: '目标是能自己搭一个最小工程：配好时钟、点灯、跑通一个定时中断，并且能说清中断从触发到进 ISR 的每一步。',
+    items: [
+      {
+        id: 'p1-1',
+        text: '时钟树：OSCCLK → PLL → PLLSYSCLK → 各外设分频',
+        note: '先定下 <code>PLLSYSCLK</code>，再反推各外设分频。注意 ePWM 有独立的 <code>EPWMCLKDIV</code>，改它会连带改变 PWM 频率和死区分辨率，不要和系统分频混为一谈。',
+      },
+      {
+        id: 'p1-2',
+        text: 'GPIO 复用：GPxMUX 与 GPxGMUX 两级配置',
+        note: 'F2837x / F28004x 是两级复用，只配 <code>MUX</code> 不配 <code>GMUX</code> 的话引脚毫无输出，而且不报错。',
+      },
+      {
+        id: 'p1-3',
+        text: 'PIE 中断向量表与 PIEACK 应答',
+        note: 'ISR 里必须手动清 <code>PIEACK</code>，否则同组后续中断永远进不来 —— 典型的「中断只进一次」就是这个原因。',
+      },
+      {
+        id: 'p1-4',
+        text: '中断优先级与嵌套中断',
+        note: '默认不嵌套。要做嵌套得在 ISR 里重新开 <code>EINT</code>，并靠 <code>IER</code> 的优先级位控制谁能打断谁。嵌套深度失控是最难查的一类时序问题。',
+      },
+      {
+        id: 'p1-5',
+        text: '定时器选型：CPUTimer 还是 ePWM 时基',
+        note: '周期性慢任务（1 ms~10 ms）用 CPUTimer 足够；需要与 PWM 严格对齐的任务（采样、环路计算）必须由 ePWM 的 CTR 事件触发，两者不可互换。',
+      },
+    ],
+  },
+  {
+    id: 'p2',
+    title: '外设：ePWM、ADC、通信',
+    desc: '目标是让外设协同起来：PWM 出波、ADC 在正确的时刻采样、通信把数据送出去。这一阶段的坑几乎都出在「时序对齐」上。',
+    items: [
+      {
+        id: 'p2-1',
+        text: 'ePWM 三件套：时基 / 比较 / 动作限定',
+        note: '记住信号链顺序 TB → CC → AQ → DB → PC → TZ。AQ 只生成 A 路，B 路交给死区模块从 A 延迟取反得到。',
+      },
+      {
+        id: 'p2-2',
+        text: '死区 RED / FED 与影子装载',
+        note: '死区计数器是影子寄存器，配置完要主动触发装载才生效。RED 和 FED 不该取同一个值：RED 要覆盖对管关断加驱动延迟，FED 可以更小。',
+      },
+      {
+        id: 'p2-3',
+        text: 'ADC SOC 触发源与 ACQPS 采样窗',
+        note: '<code>ACQPS</code> 要覆盖信号源阻抗的建立时间。采样窗给太小的症状是读数系统性偏小，而且换通道后偏移量还不一样。',
+      },
+      {
+        id: 'p2-4',
+        text: '采样点位置对电流环的影响',
+        note: '上管导通中点采到的最接近电感电流平均值；换到别处会引入与占空比相关的偏移，必须在软件里补偿。',
+      },
+      {
+        id: 'p2-5',
+        text: 'SYNCIN / SYNCOUT 与 TBPHS 移相',
+        note: '多相系统的相位没生效时，两相完全同相、输入电容纹波电流突然变大 —— 单看一相波形根本发现不了，必须同时看两路驱动。',
+      },
+      {
+        id: 'p2-6',
+        text: 'SCI / SPI / CAN 的收发模型',
+        note: '先把轮询跑通，再加中断，最后才考虑 DMA。中断里不要做浮点格式化和字符串拼接，那是 CPU 周期的黑洞。',
+      },
+    ],
+  },
+  {
+    id: 'p3',
+    title: '控制：从公式到能跑的代码',
+    desc: '目标是让一个 PI 环路在你的板子上稳定运行，并且知道它为什么稳定、边界在哪里。',
+    items: [
+      {
+        id: 'p3-1',
+        text: '采样与控制延迟的量化',
+        note: '从 ADC 采样到占空比更新通常跨 1~1.5 个开关周期。50 kHz 下就是 20~30 μs，在 2 kHz 穿越频率处已经吃掉 20° 以上的相位裕度。',
+      },
+      {
+        id: 'p3-2',
+        text: 'PI 的离散化形式与积分系数量纲',
+        note: '位置式和增量式各有适用场景。最容易错的是积分项：<code>Ki</code> 里有没有乘 <code>Ts</code> 直接决定结果差几个数量级。',
+      },
+      {
+        id: 'p3-3',
+        text: '抗积分饱和：条件积分与反算',
+        note: '输出饱和且误差同号时冻结积分项。先算再限幅、积分照常累加是最常见的错误写法，表现是超调后长时间不回落。',
+      },
+      {
+        id: 'p3-4',
+        text: '双环级联的带宽配比',
+        note: '电流环穿越频率取开关频率的 1/10 ~ 1/6；电压环再低 5 ~ 10 倍。两个环带宽接近时会互相打架，出现低频振荡。',
+      },
+      {
+        id: 'p3-5',
+        text: '模式切换的无扰过渡',
+        note: '切环瞬间把待激活环的积分项反算成「输出等于当前指令」。不做这一步，恒流切恒压一定伴随电流台阶。',
+      },
+      {
+        id: 'p3-6',
+        text: '三层保护：占空比钳位、逐周期限流、硬件封波',
+        note: '软件限流不能替代硬件 TZ。软件要等下一个周期，硬件是组合逻辑当拍生效 —— 过流炸管的时间尺度上，两者不是一回事。',
+      },
+      {
+        id: 'p3-7',
+        text: '实测验证：阶跃响应与纹波',
+        note: '阶跃看超调和调节时间，示波器看电流纹波和开关节点振铃。仿真能过、实测振荡，八成是延迟没建模或者采样点位置不对。',
+      },
+    ],
+  },
+  {
+    id: 'p4',
+    title: '系统：Flash、CLA、Boot 与调试',
+    desc: '目标是把实验室能跑的代码，变成现场能跑的固件。这一阶段关注的不再是功能，而是确定性、可靠性和可维护性。',
+    items: [
+      {
+        id: 'p4-1',
+        text: 'Flash 等待周期与 ramfuncs 段',
+        note: '高频 ISR 里的关键函数放到 RAM 执行，消除 wait state 带来的周期抖动。注意 <code>.TI.ramfunc</code> 的拷贝是启动代码自动完成的，别在拷贝之前调用。',
+      },
+      {
+        id: 'p4-2',
+        text: 'CLA 与主核的分工边界',
+        note: 'CLA 适合纯计算的环路；通信、状态机、保护判断留在主核。数据交接的原子性要专门处理，32 位变量也不能想当然认为读写是原子的。',
+      },
+      {
+        id: 'p4-3',
+        text: 'TZ / DCEVT 硬件封波',
+        note: 'TZ 在死区模块之后，触发后当拍把两路拉到安全电平。OST 需要软件清除，CBC 在 CTR=ZERO 自动恢复，选错模式会导致故障后无法恢复或反复重启。',
+      },
+      {
+        id: 'p4-4',
+        text: '看门狗与复位源识别',
+        note: '上电先读复位原因寄存器，区分看门狗、掉电、外部复位。不读的话，现场偶发重启永远查不出原因。',
+      },
+      {
+        id: 'p4-5',
+        text: 'Flash 分区与固件升级',
+        note: '划分 Bootloader 区和 App 区，考虑升级过程中掉电的回滚策略。没有回滚的升级方案在电池测试设备上是不敢用的。',
+      },
+      {
+        id: 'p4-6',
+        text: '调试手段：Graph、Expressions、CLA 计数',
+        note: 'Graph 看实时波形比打印快得多；Expressions 直接改内存变量可以现场试参数；CLA 任务计数器能确认任务真的在跑而不是被跳过。',
+      },
+    ],
+  },
+];
+
+const totalItems = phases.reduce((n, p) => n + p.items.length, 0);
+---
+
+<BaseLayout title="学习计划" description="C2000 四个阶段的学习路线与进度追踪">
+  <div class="wrap wrap--list">
+    <header class="page-head">
+      <h1 class="page-head__title">C2000 学习计划</h1>
+      <p class="page-head__desc">
+        四个阶段，{totalItems} 个条目。从时钟中断一路到闭环控制和固件升级，勾选进度保存在本机浏览器。
+      </p>
+    </header>
+
+    <div class="plan-summary">
+      <div>
+        <p class="plan-summary__num"><span id="plan-done">0</span><small>/ {totalItems}</small></p>
+        <p class="plan-summary__text">
+          已掌握条目。每一条后面的说明是我自己踩过坑之后补的备注，不是标准答案。
+        </p>
+      </div>
+      <div class="bar"><div class="bar__fill" id="plan-bar"></div></div>
+    </div>
+
+    {
+      phases.map((phase, i) => (
+        <section class="plan-phase" data-phase={phase.id}>
+          <div class="plan-phase__head">
+            <span class="plan-phase__index">PHASE {String(i + 1).padStart(2, '0')}</span>
+            <h2 class="plan-phase__title">{phase.title}</h2>
+            <span class="plan-phase__count">
+              <span data-count-for={phase.id}>0</span>/{phase.items.length}
+            </span>
+          </div>
+          <div class="bar">
+            <div class="bar__fill" data-bar-for={phase.id} />
+          </div>
+          <p class="plan-phase__desc">{phase.desc}</p>
+          <ul class="plan-list">
+            {phase.items.map((item) => (
+              <li class="plan-item">
+                <label class="plan-check">
+                  <input type="checkbox" data-plan-id={item.id} />
+                  <span class="plan-check__body">
+                    <span class="plan-check__text">{item.text}</span>
+                    <span class="plan-check__note" set:html={item.note} />
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <div class="plan-actions">
+      <button class="btn btn--ghost btn--sm" id="plan-reset" type="button">清空进度</button>
+      <span>进度只存在这台设备的浏览器里，换设备不会同步</span>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'c2000-plan-v1';
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-plan-id]'));
+
+    const load = (): Set<string> => {
+      try {
+        const raw = localStorage.getItem(KEY);
+        return new Set<string>(raw ? JSON.parse(raw) : []);
+      } catch {
+        return new Set<string>();
+      }
+    };
+
+    const save = () => {
+      const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.planId as string);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(ids));
+      } catch {
+        /* 隐私模式下可能失败，忽略 */
+      }
+    };
+
+    const render = () => {
+      const doneTotal = boxes.filter((b) => b.checked).length;
+
+      const num = document.getElementById('plan-done');
+      if (num) num.textContent = String(doneTotal);
+
+      const totalBar = document.getElementById('plan-bar');
+      if (totalBar) {
+        totalBar.style.width = boxes.length ? `${((doneTotal / boxes.length) * 100).toFixed(1)}%` : '0%';
+      }
+
+      for (const phase of Array.from(document.querySelectorAll<HTMLElement>('.plan-phase'))) {
+        const pid = phase.dataset.phase as string;
+        const items = boxes.filter((b) => (b.dataset.planId as string).startsWith(`${pid}-`));
+        const done = items.filter((b) => b.checked).length;
+        const cnt = phase.querySelector<HTMLElement>(`[data-count-for="${pid}"]`);
+        if (cnt) cnt.textContent = String(done);
+        const bar = phase.querySelector<HTMLElement>(`[data-bar-for="${pid}"]`);
+        if (bar) bar.style.width = items.length ? `${((done / items.length) * 100).toFixed(1)}%` : '0%';
+      }
+    };
+
+    // 还原上次状态
+    const saved = load();
+    for (const box of boxes) {
+      if (saved.has(box.dataset.planId as string)) box.checked = true;
+      box.addEventListener('change', () => {
+        save();
+        render();
+      });
+    }
+    render();
+
+    document.getElementById('plan-reset')?.addEventListener('click', () => {
+      if (!window.confirm('确定清空所有勾选进度？此操作无法撤销。')) return;
+      for (const box of boxes) box.checked = false;
+      save();
+      render();
+    });
+  </script>
+</BaseLayout>
