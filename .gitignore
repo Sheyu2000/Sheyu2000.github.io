@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # 本地临时文件
 *.local
+
+# 本地便捷脚本，不进仓库
+publish.cmd
